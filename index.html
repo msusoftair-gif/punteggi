@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e100d">
+<meta name="description" content="Punteggi e classifiche degli eventi M.S.U. MultiPurpose Softair Unit A.s.d.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MSU Punteggi">
+<meta name="format-detection" content="telephone=no">
+<title>MSU Punteggi</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" aria-label="Pagina iniziale">
+    <img src="logo.png" alt="" width="40" height="40">
+    <span class="brand-t"><b>MSU</b><span>Punteggi</span></span>
+  </a>
+  <div class="top-r">
+    <button class="chip coda" id="coda" hidden title="Punteggi in attesa di invio"></button>
+    <span class="rete" id="rete" hidden>offline</span>
+    <a class="chip utente" id="utente" href="#/arbitri" hidden></a>
+    <button class="icon-btn" id="tema" type="button" aria-label="Cambia tema chiaro o scuro" title="Tema chiaro / scuro">◐</button>
+  </div>
+</header>
+<main id="view" tabindex="-1"><div class="caricamento">Caricamento…</div></main>
+<div id="modale" class="modale" hidden><div class="modale-box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Per usare MSU Punteggi attiva JavaScript.</p></noscript>
+<script src="config.js"></script>
+<script src="calcolo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
