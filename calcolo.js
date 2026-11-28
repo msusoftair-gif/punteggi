@@ -284,10 +284,26 @@ var Calcolo = (function () {
     return righe;
   }
 
+  // Chi può inserire o correggere il punteggio di una pattuglia su un obiettivo.
+  // Ritorna '' se può, altrimenti il motivo. Vale anche per la direzione, tranne gli obiettivi «solo direzione».
+  function nomeN(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function permesso(o, utente, record) {
+    var nome = nomeN(utente && utente.nome), dir = utente && utente.ruolo === 'direzione';
+    if (o.soloDirezione) return dir ? '' : 'Obiettivo riservato alla direzione';
+    var arb = (o.arbitri || []).filter(function (a) { return nomeN(a); });
+    var num = 'OBJ ' + (o.numero || o.nome);
+    if (!arb.length) return dir ? '' : num + ' non ha arbitri assegnati: chiedi alla direzione';
+    if (!arb.some(function (a) { return nomeN(a) === nome; })) return num + ' è assegnato a ' + arb.join(', ') + ': puoi solo consultarlo';
+    if (record && record.stato !== 'annullato' && record.arbitro && nomeN(record.arbitro) !== nome) {
+      return 'Pattuglia arbitrata da ' + record.arbitro + ': solo ' + record.arbitro + ' può correggerla. Per cambiare arbitro la direzione annulla il punteggio (Direzione › Dettaglio)';
+    }
+    return '';
+  }
+
   return {
     TIPI: TIPI, STATI_EVENTO: STATI_EVENTO, slug: slug, valoriVuoti: valoriVuoti, previsti: previsti, previstiE: previstiE,
     secondi: secondi, mmss: mmss, valida: valida, calcola: calcola, normalizzaEvento: normalizzaEvento, avvisi: avvisi,
-    classifica: classifica
+    classifica: classifica, permesso: permesso
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Calcolo;

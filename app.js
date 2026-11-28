@@ -353,8 +353,7 @@ async function corpoEvento(id) {
       ${statoBadge(ev.stato)}<span class="muted small">${np} pattuglie · ${objs.length} obiettivi${ev.pubblico ? ' · classifica pubblica' : ''}</span>
       <span class="spazio"></span><a class="btn piccolo" href="#/classifica/${encodeURIComponent(id)}">Classifica</a></div>
     ${ev.stato !== 'attivo' ? `<p class="avviso">${ev.stato === 'bozza' ? 'Evento in bozza: lo vede solo la direzione.' : ev.stato === 'concluso' ? 'Evento concluso: i punteggi sono chiusi agli arbitri.' : 'Evento archiviato.'}</p>` : ''}
-    <h2>Obiettivi</h2>
-    <div class="griglia">${ordinati.map(o => {
+    ${sezioniObiettivi(ordinati, o => {
       const n = fatti[o.id] || 0;
       return `<a class="card ${mio(o) ? 'mio' : ''}" href="#/obj/${encodeURIComponent(id)}/${encodeURIComponent(o.id)}">
         <span class="obj-num">${o.soloDirezione ? 'Direzione' : 'OBJ ' + esc(o.numero)}</span>
@@ -362,8 +361,16 @@ async function corpoEvento(id) {
         <span class="card-s">${[o.tipologia, o.finestra ? o.finestra + ' min' : '', (o.arbitri || []).join(', ')].filter(Boolean).map(esc).join(' · ')}</span>
         ${cl ? `<span class="card-s">${n}/${np} pattuglie</span><span class="barra"><i data-w="${np ? n / np * 100 : 0}"></i></span>` : ''}
       </a>`;
-    }).join('')}</div>`;
+    })}`;
   larghezze(box);
+}
+
+function sezioniObiettivi(objs, card) {
+  const u = sessione().utente;
+  const miei = objs.filter(o => !C.permesso(o, u, null)), altri = objs.filter(o => C.permesso(o, u, null));
+  return (miei.length ? `<h2>I tuoi obiettivi</h2><div class="griglia">${miei.map(card).join('')}</div>`
+    : '<p class="avviso">Non sei assegnato a nessun obiettivo di questo evento: chiedi alla direzione.</p>')
+    + (altri.length ? `<h2>Altri obiettivi <span class="muted small">(solo consultazione)</span></h2><div class="griglia">${altri.map(card).join('')}</div>` : '');
 }
 
 /* =========================== obiettivo: elenco pattuglie =========================== */
@@ -394,13 +401,15 @@ async function vObiettivo(ev, obj) {
       <p>${[o.tipologia, o.finestra ? 'finestra ' + o.finestra + ' min' : '', (o.arbitri || []).length ? 'arbitri: ' + o.arbitri.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</p></div>
       <span class="badge ${fatti === d.pattuglie.length ? 'ok' : 'da'}">${fatti}/${d.pattuglie.length} fatte</span></div>
     ${offline ? '<p class="avviso">Offline: elenco salvato sul telefono, può non essere aggiornato.</p>' : ''}
+    ${C.permesso(o, sessione().utente, null) ? `<p class="avviso err">${esc(C.permesso(o, sessione().utente, null))}.</p>` : ''}
     ${o.note ? `<p class="avviso">${esc(o.note)}</p>` : ''}
     <div class="lista">${d.pattuglie.map(p => {
       const r = rec[p.id], q = coda[p.id];
+      const altrui = r && !q && !C.permesso(o, sessione().utente, null) && C.permesso(o, sessione().utente, r);
       const cls = q ? 'attesa' : r ? 'fatto' : 'dafare';
       return `<a class="voce-pat ${cls}" href="#/punteggio/${encodeURIComponent(ev)}/${encodeURIComponent(obj)}/${encodeURIComponent(p.id)}">
         <div><div class="nome">${esc(p.nome)}</div>
-        <div class="det">${q ? 'In attesa di invio (' + esc(oraBreve(q.quando)) + ')' : r ? 'Confermato da ' + esc(r.arbitro) + ' alle ' + esc(oraBreve(r.quando)) + (r.versione > 1 ? ' · corretto' : '') : 'Da arbitrare'}</div></div>
+        <div class="det">${q ? 'In attesa di invio (' + esc(oraBreve(q.quando)) + ')' : r ? 'Confermato da ' + esc(r.arbitro) + ' alle ' + esc(oraBreve(r.quando)) + (r.versione > 1 ? ' · corretto' : '') + (altrui ? ' · solo lui può correggerla' : '') : 'Da arbitrare'}</div></div>
         <span class="pt">${q ? pt(q.totale) : r ? pt(r.totale) : '<span class="badge da">da fare</span>'}</span></a>`;
     }).join('') || '<div class="vuoto">Nessuna pattuglia nell\'evento.</div>'}</div>`;
 }
@@ -422,6 +431,7 @@ async function vPunteggio(ev, obj, pat) {
     base: rec ? rec.versione : 0
   };
   const chiusoArbitri = d.evento.stato !== 'attivo' && !direzione();
+  const vieto = C.permesso(o, sessione().utente, rec);
   const bonus = o.voci.find(x => x.tipo === 'bonus_tempo');
 
   VIEW.innerHTML = `
@@ -430,9 +440,9 @@ async function vPunteggio(ev, obj, pat) {
     <div class="scheda-h"><span class="pat-nome">${esc(p.nome)}</span></div>
     <div class="info-obj">${[o.tipologia ? 'Tipo ' + o.tipologia : '', o.finestra ? 'Finestra ' + o.finestra + ' min' : '', 'Previsti ' + C.previsti(o) + ' pt'].filter(Boolean).map(esc).join('<span>·</span>')}</div>
     ${offline ? '<p class="avviso">Offline: puoi compilare e confermare, l\'invio parte appena torna la rete.</p>' : ''}
-    ${chiusoArbitri ? '<p class="avviso err">Evento non attivo: i punteggi si possono solo consultare.</p>' : ''}
+    ${chiusoArbitri ? '<p class="avviso err">Evento non attivo: i punteggi si possono solo consultare.</p>' : vieto ? `<p class="avviso err">${esc(vieto)}.</p>` : ''}
     ${inCoda ? `<p class="avviso">Questo punteggio è confermato sul telefono ma <b>non ancora inviato</b> (${esc(oraBreve(inCoda.quando))}). ${inCoda.errore ? '<br><b>' + esc(inCoda.errore) + '</b>' : ''}</p>` : ''}
-    ${rec && !inCoda ? `<p class="avviso esistente">Già confermato da <b>${esc(rec.arbitro)}</b> alle ${esc(rec.quando)} (${pt(rec.totale)}). Puoi correggerlo e riconfermare: resta traccia nello storico.</p>` : ''}
+    ${rec && !inCoda ? `<p class="avviso esistente">Già confermato da <b>${esc(rec.arbitro)}</b> alle ${esc(rec.quando)} (${pt(rec.totale)}). ${vieto ? '' : 'Se c\'è un errore puoi correggerlo e riconfermare: resta traccia nello storico.'}</p>` : ''}
     ${bozza && !inCoda ? '<p class="muted small">Bozza ripresa dal telefono. <button class="btn piccolo fantasma" id="scarta">Scarta bozza</button></p>' : ''}
     ${bonus && o.finestra ? `<div class="crono" id="crono"><div><div class="tempo" id="cr-t">0:00</div><div class="resto" id="cr-r"></div></div>
       <span class="spazio"></span><button class="btn" id="cr-avvia" type="button">▶ Avvia finestra</button>
@@ -443,7 +453,7 @@ async function vPunteggio(ev, obj, pat) {
     <textarea class="nota" id="nota" maxlength="500" placeholder="Facoltativo: cosa è successo, contestazioni, dettagli utili">${esc(S.nota)}</textarea>
     <div class="barra-tot"><div class="dentro">
       <div class="tot-l"><span>Totale ${esc(p.nome)}</span><b id="tot">0</b><span class="mancano" id="mancano"></span></div>
-      <button class="btn primario" id="conferma" ${chiusoArbitri ? 'disabled' : ''}>${rec ? 'Riconferma' : 'Conferma punteggio'}</button>
+      <button class="btn primario" id="conferma" ${chiusoArbitri || vieto ? 'disabled' : ''}>${rec ? 'Riconferma' : 'Conferma punteggio'}</button>
     </div></div>`;
 
   const salvaBozza = () => store.set(kB, { valori: S.valori, nota: S.nota, quando: Date.now() });
