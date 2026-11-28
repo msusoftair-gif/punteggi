@@ -405,11 +405,12 @@ async function vObiettivo(ev, obj) {
     ${o.note ? `<p class="avviso">${esc(o.note)}</p>` : ''}
     <div class="lista">${d.pattuglie.map(p => {
       const r = rec[p.id], q = coda[p.id];
-      const altrui = r && !q && !C.permesso(o, sessione().utente, null) && C.permesso(o, sessione().utente, r);
+      const blocco = !C.permesso(o, sessione().utente, null) && C.permesso(o, sessione().utente, r || null, p.id);
+      const altrui = r && !q && blocco;
       const cls = q ? 'attesa' : r ? 'fatto' : 'dafare';
       return `<a class="voce-pat ${cls}" href="#/punteggio/${encodeURIComponent(ev)}/${encodeURIComponent(obj)}/${encodeURIComponent(p.id)}">
         <div><div class="nome">${esc(p.nome)}</div>
-        <div class="det">${q ? 'In attesa di invio (' + esc(oraBreve(q.quando)) + ')' : r ? 'Confermato da ' + esc(r.arbitro) + ' alle ' + esc(oraBreve(r.quando)) + (r.versione > 1 ? ' · corretto' : '') + (altrui ? ' · solo lui può correggerla' : '') : 'Da arbitrare'}</div></div>
+        <div class="det">${q ? 'In attesa di invio (' + esc(oraBreve(q.quando)) + ')' : r ? 'Confermato da ' + esc(r.arbitro) + ' alle ' + esc(oraBreve(r.quando)) + (r.versione > 1 ? ' · corretto' : '') + (altrui ? ' · solo lui può correggerla' : '') : blocco ? 'Turno di un altro arbitro' : 'Da arbitrare'}</div></div>
         <span class="pt">${q ? pt(q.totale) : r ? pt(r.totale) : '<span class="badge da">da fare</span>'}</span></a>`;
     }).join('') || '<div class="vuoto">Nessuna pattuglia nell\'evento.</div>'}</div>`;
 }
@@ -431,7 +432,7 @@ async function vPunteggio(ev, obj, pat) {
     base: rec ? rec.versione : 0
   };
   const chiusoArbitri = d.evento.stato !== 'attivo' && !direzione();
-  const vieto = C.permesso(o, sessione().utente, rec);
+  const vieto = C.permesso(o, sessione().utente, rec, pat);
   const bonus = o.voci.find(x => x.tipo === 'bonus_tempo');
 
   VIEW.innerHTML = `

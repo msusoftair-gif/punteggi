@@ -201,8 +201,14 @@ var Calcolo = (function () {
           .map(function (a) { return testo(a, 40); }).filter(Boolean).slice(0, 10),
         soloDirezione: o.soloDirezione === true,
         note: testo(o.note, 500),
+        arbitriPattuglie: {},
         voci: []
       };
+      if (o.arbitriPattuglie && typeof o.arbitriPattuglie === 'object') Object.keys(o.arbitriPattuglie).slice(0, 100).forEach(function (k) {
+        var l = o.arbitriPattuglie[k];
+        l = (Array.isArray(l) ? l : String(l || '').split(',')).map(function (a) { return testo(a, 40); }).filter(Boolean).slice(0, 10);
+        if (l.length) ob.arbitriPattuglie[testo(k, 40)] = l;
+      });
       var idV = {};
       (Array.isArray(o.voci) ? o.voci : []).forEach(function (x, j) {
         if (!x || !TIPI[x.tipo]) { err.push(ob.nome + ': voce ' + (j + 1) + ' con tipo non valido'); return; }
@@ -287,13 +293,17 @@ var Calcolo = (function () {
   // Chi può inserire o correggere il punteggio di una pattuglia su un obiettivo.
   // Ritorna '' se può, altrimenti il motivo. Vale anche per la direzione, tranne gli obiettivi «solo direzione».
   function nomeN(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-  function permesso(o, utente, record) {
+  function permesso(o, utente, record, pattuglia) {
     var nome = nomeN(utente && utente.nome), dir = utente && utente.ruolo === 'direzione';
     if (o.soloDirezione) return dir ? '' : 'Obiettivo riservato alla direzione';
     var arb = (o.arbitri || []).filter(function (a) { return nomeN(a); });
     var num = 'OBJ ' + (o.numero || o.nome);
     if (!arb.length) return dir ? '' : num + ' non ha arbitri assegnati: chiedi alla direzione';
     if (!arb.some(function (a) { return nomeN(a) === nome; })) return num + ' è assegnato a ' + arb.join(', ') + ': puoi solo consultarlo';
+    var turno = pattuglia && o.arbitriPattuglie && o.arbitriPattuglie[pattuglia];
+    if (turno && turno.length && !turno.some(function (a) { return nomeN(a) === nome; })) {
+      return 'Questa pattuglia su ' + num + ' la arbitra ' + turno.join(', ') + ' (turni): puoi solo consultarla';
+    }
     if (record && record.stato !== 'annullato' && record.arbitro && nomeN(record.arbitro) !== nome) {
       return 'Pattuglia arbitrata da ' + record.arbitro + ': solo ' + record.arbitro + ' può correggerla. Per cambiare arbitro la direzione annulla il punteggio (Direzione › Dettaglio)';
     }

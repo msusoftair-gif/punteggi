@@ -1,6 +1,6 @@
 /* MSU Punteggi — service worker: la pagina si apre anche con poca rete (rete prima, copia locale se manca).
    Le chiamate al server (Apps Script) non passano mai di qui. */
-const CACHE = 'msu-punteggi-20261128161659';
+const CACHE = 'msu-punteggi-20261128163644';
 const FILE = ['./', 'index.html', 'style.css', 'app.js', 'calcolo.js', 'config.js', 'logo.png', 'favicon.png', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
